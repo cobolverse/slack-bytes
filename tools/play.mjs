@@ -20,8 +20,9 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(
 const server = createServer(async (req, res) => {
   let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (path.endsWith('/')) path += 'index.html';
-  try { res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' }).end(await readFile(join(root, normalize(path)))); }
-  catch { res.writeHead(404).end(); }
+  let body;
+  try { body = await readFile(join(root, normalize(path))); } catch { res.writeHead(404).end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' }).end(body);
 }).listen(0);
 const url = `http://localhost:${server.address().port}/`;
 const browser = await chromium.launch({ ...options, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
