@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Slack Bytes</title>
 <meta name="description" content="A falling-field game in COBOL. Copybook fields drop as bars as wide as their bytes. Fill each record exactly, and keep the data clean.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2304060b'/%3E%3Crect x='1' y='10' width='9' height='4' fill='%234cdcff'/%3E%3Crect x='11' y='10' width='4' height='4' fill='%23ffb847'/%3E%3Crect x='4' y='3' width='7' height='4' fill='%236bff80'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <link rel="modulepreload" href="vendor/cobgl/cobgl.js">
 </head>
@@ -36,6 +37,7 @@
         <p><b>Fill a record exactly</b> and it is written. Change a number's <b>USAGE</b> and its width changes with it.</p>
         <p>A <b>REDEFINES</b> sinks into the record under it and shares its storage. Put text over a number and that record ABENDs: <b>S0C7</b>.</p>
         <p class="keys"><kbd>←</kbd><kbd>→</kbd> move <kbd>↑</kbd> USAGE <kbd>↓</kbd> faster <kbd>Space</kbd> drop <kbd>F</kbd> pad with slack</p>
+        <p class="keys-touch">The buttons under the dataset move, turn and drop. <b>PAD</b> writes the lowest record with spaces in its gaps, if it is 3/4 data.</p>
         <button class="go" id="go" type="button">SUBMIT THE JOB</button>
         <p class="small">or press <kbd>Enter</kbd></p>
       </div>

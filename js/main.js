@@ -337,6 +337,8 @@ function begin() {
   game.start(1);
   for (const ev of game.events.splice(0)) handle(ev);
   $('title').classList.add('hidden'); $('over').classList.add('hidden'); $('paused').classList.add('hidden');
+  toastTimer = 0; $('toast').classList.remove('on'); bannerTimer = 0; $('banner').classList.add('hidden');
+  if (matchMedia('(max-width: 720px), (pointer: coarse) and (max-width: 900px)').matches) scrollTo(0, 0);
   sound.start();
   log('IEF403I SLACK - STARTED', 'ok');
   canvas.focus?.();
@@ -392,8 +394,18 @@ function drive(e, dt) {
 
 /* ---- the loop */
 let last = performance.now(), clock = 0, frames = 0, frozen = params.has('still');
+// A GPU that can't keep up draws fewer pixels: the average frame decides, every second.
+let slowSum = 0, slowN = 0;
+function adapt(ms) {
+  slowSum += ms; slowN++;
+  if (slowN < 60) return;
+  const avg = slowSum / slowN; slowSum = 0; slowN = 0;
+  if (avg > 24 && stage.scale > 0.5) stage.scale = Math.max(0.5, stage.scale - 0.25);
+  else if (avg < 12 && stage.scale < 1) stage.scale = Math.min(1, stage.scale + 0.25);
+}
 function frame(now) {
-  const dt = Math.min(50, now - last); last = now;
+  const raw = now - last, dt = Math.min(50, raw); last = now;
+  adapt(raw);
   if (!frozen) {
     clock += dt / 1000;
     if (engine === demo) {
@@ -430,7 +442,7 @@ function frame(now) {
     'DROP-AT': s.drop.at, 'DROP-BY': s.drop.by, 'LEVEL-HUE': s.level * 1.3,
     'PIECE-COL': p?.col ?? -99, 'PIECE-ROW': p?.row ?? -99, 'PIECE-WIDTH': p?.width ?? 0, 'PIECE-REDEFINES': p?.redefines ? 1 : 0,
     'GHOST-ROW': p && p.ghost < p.row - 0.01 ? p.ghost : -99, 'PIECE-FLASH': p?.flash ?? 0,
-    LETTERS, DATASET: dataset, PIECE: pieceData, 'RECORD-TABLE': recordData, 'SPARK-TABLE': sparkData,
+    LETTERS, 'PIECE-LABEL': (p?.line ?? '').toUpperCase().slice(0, 48).padEnd(48, ' '), DATASET: dataset, PIECE: pieceData, 'RECORD-TABLE': recordData, 'SPARK-TABLE': sparkData,
   });
   hud();
   frames++;
@@ -443,7 +455,7 @@ requestAnimationFrame(frame);
 /* ---- for the tests in tools/, and for anyone curious */
 globalThis.slack = {
   get engine() { return engine; }, get game() { return game; }, get frames() { return frames; },
-  begin, press, release, freeze(on = true) { frozen = on; }, stage, autoplay(on = true) { autoplay = on; },
+  begin, press, release, freeze(on = true) { frozen = on; }, stage, get scale() { return stage.scale; }, autoplay(on = true) { autoplay = on; },
   /** Set up a game in a known state, for screenshots. */
   arrange(setup) { begin(); game.arrange(setup); showBook(); for (const ev of game.events.splice(0)) handle(ev); },
 };

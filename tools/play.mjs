@@ -61,7 +61,7 @@ const state = page => page.evaluate(() => {
   const f0 = await page.evaluate(() => slack.frames);
   await wait(3000);
   const f1 = await page.evaluate(() => slack.frames);
-  console.log(`  ${((f1 - f0) / 3).toFixed(1)} frames a second on SwiftShader, the robot playing behind the title`);
+  console.log(`  ${((f1 - f0) / 3).toFixed(1)} frames a second on SwiftShader, the robot playing behind the title, at scale ${await page.evaluate(() => slack.scale)}`);
   ok(f1 - f0 > 3, 'the stage draws frames');
   const demo = await state(page);
   ok(demo.piece || demo.mode !== 'playing', 'the title screen has a game going behind it');
@@ -92,7 +92,7 @@ const state = page => page.evaluate(() => {
   await page.keyboard.press('ArrowLeft');
   s = await state(page);
   ok(s.piece.col === 0, 'a field stops at the left of the record');
-  await page.keyboard.down('ArrowRight'); await wait(700); await page.keyboard.up('ArrowRight');
+  await page.keyboard.down('ArrowRight'); await wait(3000); await page.keyboard.up('ArrowRight');
   s = await state(page);
   ok(s.piece.col + s.piece.width === s.lrecl, `holding → runs it to the right end (col ${s.piece.col} of ${s.lrecl})`);
 

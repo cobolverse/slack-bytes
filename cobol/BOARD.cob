@@ -88,6 +88,8 @@
           05 PIECE-FLASH       COMP-1.
       * The page's printable characters, X"20" to X"7E", in order.
        01 LETTERS              PIC X(95).
+      * The COBOL line the falling piece came from.
+       01 PIECE-LABEL          PIC X(48).
       * Each byte of the dataset: its value (-1 if nobody has it),
       * what kind of field holds it, flags, and a number for that field.
       * Flags: 1 first byte of a field, 2 last byte, 4 a REDEFINES
@@ -123,8 +125,9 @@
           05 OUT-R             COMP-1.
           05 OUT-G             COMP-1.
           05 OUT-B             COMP-1.
-       PROCEDURE DIVISION USING FRAME FALLING LETTERS DATASET PIECE
-                                RECORD-TABLE PIXEL COLOR-OUT.
+       PROCEDURE DIVISION USING FRAME FALLING LETTERS PIECE-LABEL
+                                DATASET PIECE RECORD-TABLE PIXEL
+                                COLOR-OUT.
        MAIN-LINE.
            PERFORM MEASURE
            PERFORM PAINT-THE-ROOM
@@ -132,6 +135,9 @@
                PERFORM PAINT-THE-DATASET
            ELSE
                PERFORM PAINT-THE-MARGINS
+           END-IF
+           IF ENDED = 0 AND PIECE-WIDTH > 0
+               PERFORM PAINT-THE-LABEL
            END-IF
            PERFORM FINISH
            GOBACK.
@@ -292,31 +298,38 @@
                    MOVE 0.5 TO INK-G
                    MOVE 1.0 TO INK-B
            END-EVALUATE
-           COMPUTE SHADE = 0.8 + 0.4 * THE-SEED
-           COMPUTE BASE-R = INK-R * 0.2 * SHADE * PHOSPHOR
-           COMPUTE BASE-G = INK-G * 0.2 * SHADE * PHOSPHOR
-           COMPUTE BASE-B = INK-B * 0.2 * SHADE * PHOSPHOR
-      *    The bar: a bevel on top, a shadow below, a seam at each end.
-           IF FV > 0.86
-               COMPUTE BASE-R = BASE-R * 1.8 + 0.03
-               COMPUTE BASE-G = BASE-G * 1.8 + 0.03
-               COMPUTE BASE-B = BASE-B * 1.8 + 0.03
+           COMPUTE SHADE = 0.85 + 0.3 * THE-SEED
+           COMPUTE BASE-R = INK-R * 0.3 * SHADE * PHOSPHOR
+           COMPUTE BASE-G = INK-G * 0.3 * SHADE * PHOSPHOR
+           COMPUTE BASE-B = INK-B * 0.3 * SHADE * PHOSPHOR
+      *    The bar: a bevel on top, a shadow below, a seam between
+      *    bytes, and a gap at each end of the field.
+           COMPUTE D = FV * BYTE-H
+           IF D > BYTE-H - 3
+               COMPUTE BASE-R = BASE-R * 1.9 + 0.04
+               COMPUTE BASE-G = BASE-G * 1.9 + 0.04
+               COMPUTE BASE-B = BASE-B * 1.9 + 0.04
            END-IF
-           IF FV < 0.1
-               COMPUTE BASE-R = BASE-R * 0.55
-               COMPUTE BASE-G = BASE-G * 0.55
-               COMPUTE BASE-B = BASE-B * 0.55
-           END-IF
-           IF (LEFT-END = 1 AND FU * BYTE-W < 2)
-              OR (RIGHT-END = 1 AND (1 - FU) * BYTE-W < 2)
-               COMPUTE BASE-R = INK-R * 0.55
-               COMPUTE BASE-G = INK-G * 0.55
-               COMPUTE BASE-B = INK-B * 0.55
+           IF D < 3
+               COMPUTE BASE-R = BASE-R * 0.45
+               COMPUTE BASE-G = BASE-G * 0.45
+               COMPUTE BASE-B = BASE-B * 0.45
            END-IF
            IF LEFT-END = 0 AND FU * BYTE-W < 1
-               COMPUTE BASE-R = BASE-R * 0.8
-               COMPUTE BASE-G = BASE-G * 0.8
-               COMPUTE BASE-B = BASE-B * 0.8
+               COMPUTE BASE-R = BASE-R * 0.7
+               COMPUTE BASE-G = BASE-G * 0.7
+               COMPUTE BASE-B = BASE-B * 0.7
+           END-IF
+           IF LEFT-END = 1 AND FU * BYTE-W < 3
+               COMPUTE BASE-R = BASE-R * 1.6 + 0.05
+               COMPUTE BASE-G = BASE-G * 1.6 + 0.05
+               COMPUTE BASE-B = BASE-B * 1.6 + 0.05
+           END-IF
+           IF (LEFT-END = 1 AND FU * BYTE-W < 1.2)
+              OR (RIGHT-END = 1 AND (1 - FU) * BYTE-W < 1.5)
+              OR D < 1
+               MOVE 0.01 TO BASE-R BASE-G
+               MOVE 0.02 TO BASE-B
            END-IF
            IF HATCH = 1 AND FUNCTION MOD(X - Y, 7) < 1.6
                COMPUTE BASE-R = BASE-R + 0.1
@@ -337,9 +350,13 @@
            MOVE BASE-G TO OUT-G
            MOVE BASE-B TO OUT-B
            PERFORM FIND-THE-INK
-           COMPUTE OUT-R = OUT-R + INK * INK-R * (0.75 + GLOW * 0.4)
-           COMPUTE OUT-G = OUT-G + INK * INK-G * (0.75 + GLOW * 0.4)
-           COMPUTE OUT-B = OUT-B + INK * INK-B * (0.75 + GLOW * 0.4)
+           COMPUTE D = 0.7 + GLOW * 0.5
+           COMPUTE OUT-R = OUT-R * (1 - INK * 0.6)
+                         + INK * (INK-R * D + 0.12)
+           COMPUTE OUT-G = OUT-G * (1 - INK * 0.6)
+                         + INK * (INK-G * D + 0.12)
+           COMPUTE OUT-B = OUT-B * (1 - INK * 0.6)
+                         + INK * (INK-B * D + 0.12)
            IF LIGHT > 0
                COMPUTE OUT-R = OUT-R + LIGHT * 0.5
                COMPUTE OUT-G = OUT-G + LIGHT * 0.5
@@ -350,8 +367,8 @@
            MOVE 0 TO INK
            COMPUTE K = FUNCTION INTEGER(THE-BYTE + 0.5)
            IF K > 32 AND K < 127
-               COMPUTE GLYPH-W = FUNCTION MIN(BYTE-W * 0.78,
-                                 BYTE-H * 0.6)
+               COMPUTE GLYPH-W = FUNCTION MIN(BYTE-W * 0.62,
+                                 BYTE-H * 0.5)
                COMPUTE SPOT-X = (FU * BYTE-W - (BYTE-W - GLYPH-W) / 2)
                               / GLYPH-W
                COMPUTE SPOT-Y = (FV * BYTE-H - (BYTE-H - GLYPH-W) / 2)
@@ -396,16 +413,16 @@
            COMPUTE ROW-NO = FUNCTION INTEGER(V) + 1
            COMPUTE COL-NO = FUNCTION INTEGER(U) + 1
            IF V >= DEPTH AND V < DEPTH + 0.9 AND U >= 0 AND U < LRECL
-               COMPUTE FU = U - COL-NO + 1
+               COMPUTE K = FUNCTION INTEGER(U / 4) * 4 + 1
+               COMPUTE FU = U - K + 1
                COMPUTE FV = (V - DEPTH) / 0.9
-               IF FUNCTION MOD(COL-NO - 1, 4) = 0
-                   COMPUTE K = COL-NO
+               IF FU < 2
                    PERFORM PRINT-A-NUMBER
                    COMPUTE OUT-R = OUT-R + INK * 0.25
                    COMPUTE OUT-G = OUT-G + INK * 0.45
                    COMPUTE OUT-B = OUT-B + INK * 0.6
                END-IF
-               IF FU < 0.08 AND FV < 0.3
+               IF U - COL-NO + 1 < 0.08 AND FV < 0.3
                    ADD 0.15 TO OUT-G OUT-B
                END-IF
            END-IF
@@ -446,6 +463,26 @@
                COMPUTE OUT-B = 0.32 + 0.1 * FUNCTION SIN(LEVEL-HUE + 4)
            END-IF.
 
+       PAINT-THE-LABEL.
+      * The falling field's own line of COBOL, just above it, or just
+      * below it at the top of the dataset.
+           COMPUTE D = PIECE-ROW + 1.1
+           IF D + 0.6 > DEPTH
+               COMPUTE D = PIECE-ROW - 0.62
+           END-IF
+           COMPUTE GLYPH-W = FUNCTION MIN(BYTE-H * 0.5, BYTE-W * 0.95)
+           COMPUTE SPOT-Y = ((Y - BOTTOM-AT) / BYTE-H - D)
+                          * BYTE-H / GLYPH-W
+           COMPUTE SPOT-X = (U - PIECE-COL) * BYTE-W / GLYPH-W
+           IF SPOT-Y > 0 AND SPOT-Y <= 1 AND SPOT-X >= 0
+               CALL "DRAW-TEXT" USING PIECE-LABEL SPOT INK
+               IF INK > 0
+                   COMPUTE OUT-R = OUT-R * 0.2 + 0.62
+                   COMPUTE OUT-G = OUT-G * 0.2 + 0.8
+                   COMPUTE OUT-B = OUT-B * 0.2 + 0.95
+               END-IF
+           END-IF.
+
        PRINT-A-NUMBER.
       * K, as two digits, across FU from 0 to 2 and FV from 0 to 1.
            MOVE LETTERS(FUNCTION INTEGER(K / 10) + 17:1)
@@ -483,10 +520,8 @@
                COMPUTE OUT-B = OUT-B * (1 - ENDED) + ENDED * D * 0.35
            END-IF
            IF OPENING < 1
-               COMPUTE D = FUNCTION ABS(PIXEL-Y / SCREEN-H - 0.5) * 2
-               IF D > OPENING
-                   COMPUTE OUT-R = OUT-R * 0.1
-                   COMPUTE OUT-G = OUT-G * 0.1
-                   COMPUTE OUT-B = OUT-B * 0.1
-               END-IF
+               COMPUTE D = 0.15 + 0.85 * OPENING
+               COMPUTE OUT-R = OUT-R * D
+               COMPUTE OUT-G = OUT-G * D
+               COMPUTE OUT-B = OUT-B * D
            END-IF.
