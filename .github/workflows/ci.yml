@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    name: Rules, layouts and bytes against GnuCOBOL
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install GnuCOBOL
+        run: sudo apt-get update -q && sudo apt-get install -y -q gnucobol
+      - run: cobc --version | head -1
+      - name: The game without a screen
+        run: node --test test/*.test.mjs
+      - name: Every size, offset and byte, as GnuCOBOL lays them out
+        run: node tools/check-layout.mjs
+
+  browser:
+    name: Play it in Chrome
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1
+      - name: Play, at desktop and phone size
+        run: node tools/play.mjs
+        env:
+          SHOTS: shots
+          SHOTS_LOG: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots/

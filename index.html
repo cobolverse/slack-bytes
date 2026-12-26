@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Slack Bytes</title>
+<meta name="description" content="A falling-field game in COBOL. Copybook fields drop as bars as wide as their bytes. Fill each record exactly, and keep the data clean.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2304060b'/%3E%3Crect x='1' y='10' width='9' height='4' fill='%234cdcff'/%3E%3Crect x='11' y='10' width='4' height='4' fill='%23ffb847'/%3E%3Crect x='4' y='3' width='7' height='4' fill='%236bff80'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="vendor/cobgl/cobgl.js">
+</head>
+<body>
+<div class="frame">
+  <header class="top">
+    <h1 class="logo"><span>SLACK</span><span>BYTES</span></h1>
+    <p class="job" id="job">//SLACK    JOB (COBOL),'FILL EVERY BYTE',CLASS=A</p>
+  </header>
+
+  <aside class="left panel" aria-label="The copybook">
+    <h2>COPYBOOK <span id="book-name"></span></h2>
+    <pre id="book" class="book"></pre>
+    <p class="from" id="book-from"></p>
+    <ul class="legend">
+      <li><i class="c1"></i>text, PIC X</li>
+      <li><i class="c2"></i>zoned decimal, PIC 9</li>
+      <li><i class="c3"></i>packed, COMP-3</li>
+      <li><i class="c4"></i>binary, COMP</li>
+    </ul>
+  </aside>
+
+  <main class="well" id="well">
+    <canvas id="board" aria-label="The dataset: records being filled with fields"></canvas>
+    <div class="overlay" id="title">
+      <div class="card">
+        <h2 class="big">SLACK BYTES</h2>
+        <p>Fields from real copybooks fall into a dataset. Each one is as wide as the bytes GnuCOBOL gives it.</p>
+        <p><b>Fill a record exactly</b> and it is written. Change a number's <b>USAGE</b> and its width changes with it.</p>
+        <p>A <b>REDEFINES</b> sinks into the record under it and shares its storage. Put text over a number and that record ABENDs: <b>S0C7</b>.</p>
+        <p class="keys"><kbd>←</kbd><kbd>→</kbd> move <kbd>↑</kbd> USAGE <kbd>↓</kbd> faster <kbd>Space</kbd> drop <kbd>F</kbd> pad with slack</p>
+        <p class="keys-touch">The buttons under the dataset move, turn and drop. <b>PAD</b> writes the lowest record with spaces in its gaps, if it is 3/4 data.</p>
+        <button class="go" id="go" type="button">SUBMIT THE JOB</button>
+        <p class="small">or press <kbd>Enter</kbd></p>
+      </div>
+    </div>
+    <div class="overlay hidden" id="paused">
+      <div class="card">
+        <h2>JOB HELD</h2>
+        <p class="small">The screen is drawn by COBOL. These are its WORKING-STORAGE. Turn them.</p>
+        <div id="dials" class="dials"></div>
+        <button class="go" id="resume" type="button">RELEASE</button>
+        <p class="small"><kbd>P</kbd> to go on · <kbd>M</kbd> sound <span id="sound-state">on</span></p>
+      </div>
+    </div>
+    <div class="overlay hidden" id="over">
+      <div class="card">
+        <h2 id="over-code">SB37</h2>
+        <p id="over-why"></p>
+        <dl class="tally">
+          <dt>score</dt><dd id="over-score">0</dd>
+          <dt>records written</dt><dd id="over-records">0</dd>
+          <dt>best</dt><dd id="over-best">0</dd>
+        </dl>
+        <button class="go" id="again" type="button">RESUBMIT</button>
+        <p class="small">or press <kbd>Enter</kbd></p>
+      </div>
+    </div>
+    <div class="banner hidden" id="banner"></div>
+    <div class="toast" id="toast" aria-live="polite"></div>
+  </main>
+
+  <aside class="right panel" aria-label="The job">
+    <section class="next">
+      <h2>NEXT</h2>
+      <ol id="next"></ol>
+    </section>
+    <section class="now">
+      <h2>NOW</h2>
+      <div id="now" class="piece-card"></div>
+    </section>
+    <section class="stats">
+      <dl>
+        <dt>SCORE</dt><dd id="score">0</dd>
+        <dt>DATASET</dt><dd id="dataset">-</dd>
+        <dt>LRECL</dt><dd id="lrecl">-</dd>
+        <dt>RECORDS</dt><dd><span id="records">0</span> <span class="meter"><i id="records-bar"></i></span></dd>
+        <dt>BLOCK</dt><dd id="block">-</dd>
+        <dt>ABENDS</dt><dd id="abends" class="abends"><i></i><i></i><i></i></dd>
+      </dl>
+    </section>
+  </aside>
+
+  <footer class="sysout panel" aria-label="SYSOUT">
+    <div class="dump">
+      <h2>LAST WRITE</h2>
+      <pre id="dump">No records yet.</pre>
+    </div>
+    <div class="log">
+      <h2>SYSOUT</h2>
+      <pre id="log"></pre>
+    </div>
+  </footer>
+</div>
+
+<div class="touch" id="touch" aria-hidden="true">
+  <button data-key="left" type="button">◀</button>
+  <button data-key="usage" type="button">USAGE</button>
+  <button data-key="right" type="button">▶</button>
+  <button data-key="pad" type="button">PAD</button>
+  <button data-key="soft" type="button">▼</button>
+  <button data-key="drop" type="button">DROP</button>
+</div>
+
+<noscript><p class="nojs">Slack Bytes is drawn by COBOL running on your GPU, and that needs JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
