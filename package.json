@@ -1,0 +1,13 @@
+{
+  "name": "slack-bytes",
+  "private": true,
+  "description": "A falling-field game: real copybook fields drop as bars as wide as their bytes. Drawn by COBOL with cobgl.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "layout": "node tools/check-layout.mjs",
+    "play": "node tools/play.mjs",
+    "serve": "python3 -m http.server 8000"
+  },
+  "engines": { "node": ">=20" }
+}
