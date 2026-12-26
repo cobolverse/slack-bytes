@@ -92,7 +92,9 @@ const state = page => page.evaluate(() => {
   await page.keyboard.press('ArrowLeft');
   s = await state(page);
   ok(s.piece.col === 0, 'a field stops at the left of the record');
-  await page.keyboard.down('ArrowRight'); await wait(3000); await page.keyboard.up('ArrowRight');
+  await page.keyboard.down('ArrowRight');
+  await page.waitForFunction(() => { const p = slack.engine.state.piece; return p.col + p.width === slack.engine.state.lrecl; }, null, { timeout: 15000 }).catch(() => {});
+  await page.keyboard.up('ArrowRight');
   s = await state(page);
   ok(s.piece.col + s.piece.width === s.lrecl, `holding → runs it to the right end (col ${s.piece.col} of ${s.lrecl})`);
 
@@ -162,6 +164,7 @@ const state = page => page.evaluate(() => {
   await shot(page, '10-phone-title');
   await page.tap('#go');
   await wait(400);
+  console.log(`  scrolled ${await page.evaluate(() => scrollY)}px after the tap`);
   ok((await state(page)).mode === 'playing', 'a tap starts the game');
   await page.tap('[data-key="usage"]');
   await page.tap('[data-key="right"]');

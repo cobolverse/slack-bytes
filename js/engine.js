@@ -46,10 +46,16 @@ export function createEngine({ levels, rules, seed = Date.now() }) {
     for (const f of book.fields) for (let i = 0; i < f.weight; i++) out.push(f);
     for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
     if (book.redefines.length) {
-      const n = Math.max(1, Math.round(out.length / 4));
+      // about one in six, never two in a row, never first
+      const n = Math.max(1, Math.round(out.length / 5));
       for (let i = 0; i < n; i++) {
         const r = book.redefines[Math.floor(random() * book.redefines.length)];
-        out.splice(2 + Math.floor(random() * (out.length - 1)), 0, r);
+        for (let tries = 0; tries < 8; tries++) {
+          const at = 2 + Math.floor(random() * (out.length - 1));
+          if (out[at - 1]?.leaves || out[at]?.leaves) continue;
+          out.splice(at, 0, r);
+          break;
+        }
       }
     }
     return out;

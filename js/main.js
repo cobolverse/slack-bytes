@@ -338,7 +338,7 @@ function begin() {
   for (const ev of game.events.splice(0)) handle(ev);
   $('title').classList.add('hidden'); $('over').classList.add('hidden'); $('paused').classList.add('hidden');
   toastTimer = 0; $('toast').classList.remove('on'); bannerTimer = 0; $('banner').classList.add('hidden');
-  if (matchMedia('(max-width: 720px), (pointer: coarse) and (max-width: 900px)').matches) scrollTo(0, 0);
+  if (matchMedia('(max-width: 720px), (pointer: coarse) and (max-width: 900px)').matches) { scrollTo(0, 0); requestAnimationFrame(() => scrollTo(0, 0)); }
   sound.start();
   log('IEF403I SLACK - STARTED', 'ok');
   canvas.focus?.();
@@ -398,7 +398,7 @@ let last = performance.now(), clock = 0, frames = 0, frozen = params.has('still'
 let slowSum = 0, slowN = 0;
 function adapt(ms) {
   slowSum += ms; slowN++;
-  if (slowN < 60) return;
+  if (slowSum < 1000 || slowN < 4) return;
   const avg = slowSum / slowN; slowSum = 0; slowN = 0;
   if (avg > 24 && stage.scale > 0.5) stage.scale = Math.max(0.5, stage.scale - 0.25);
   else if (avg < 12 && stage.scale < 1) stage.scale = Math.min(1, stage.scale + 0.25);
